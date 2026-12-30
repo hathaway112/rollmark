@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Make photographic contact sheets locally. Arrange up to 36 photos, add exposure labels and export a JPEG or PNG.">
+  <title>Rollmark · Contact Sheet Studio</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="core.js"></script>
+  <script defer src="render.js"></script>
+  <script defer src="demo.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="mark.svg" alt="" width="32" height="32">Rollmark</h1>
+    <span class="tagline" data-t="studio"></span>
+    <div class="actions">
+      <button class="quiet" id="language"><i data-icon="globe"></i><span></span></button>
+      <button id="add"><i data-icon="plus"></i><span data-t="add"></span></button>
+      <button class="primary" id="save"><i data-icon="download"></i><span data-t="export"></span></button>
+    </div>
+  </header>
+  <input type="file" id="picker" accept="image/jpeg,image/png,image/webp" multiple hidden>
+  <main>
+    <section class="desk">
+      <div class="status">
+        <span id="mode"></span>
+        <span class="dimensions" id="dimensions"></span>
+        <button id="expand" class="quiet" data-label="zoom"><i data-icon="zoom"></i></button>
+      </div>
+      <div id="stage">
+        <canvas id="sheet" role="img" data-label="preview"></canvas>
+        <button id="empty" hidden><i data-icon="plus"></i><span data-t="add"></span></button>
+      </div>
+      <div class="strip">
+        <div class="row">
+          <h2><span data-t="frames"></span> <b id="count"></b></h2>
+          <span class="muted hint" data-t="hint"></span>
+          <button id="undo" class="quiet" data-label="undo" disabled><i data-icon="undo"></i></button>
+          <button id="clear" class="quiet" data-label="clear"><i data-icon="trash"></i></button>
+        </div>
+        <div id="frames"></div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="row">
+        <h2 data-t="settings"></h2>
+        <button class="quiet" id="reset" data-label="reset"><i data-icon="reset"></i></button>
+      </div>
+      <div class="fields">
+        <label><span data-t="title"></span><input id="title" maxlength="60" autocomplete="off"></label>
+        <label><span data-t="note"></span><input id="note" maxlength="70" autocomplete="off"></label>
+      </div>
+      <fieldset>
+        <legend data-t="theme"></legend>
+        <div class="themes">
+          <label><input name="theme" type="radio" value="paper"><span class="paper swatch"></span><span data-t="paper"></span></label>
+          <label><input name="theme" type="radio" value="noir"><span class="noir swatch"></span><span data-t="noir"></span></label>
+          <label><input name="theme" type="radio" value="mist"><span class="mist swatch"></span><span data-t="mist"></span></label>
+        </div>
+      </fieldset>
+      <div class="fields layout">
+        <div class="row">
+          <span id="colLabel" data-t="columns"></span>
+          <div class="step" role="group" aria-labelledby="colLabel">
+            <button id="minus" class="quiet" data-label="minus"><i data-icon="minus"></i></button>
+            <output id="columns"></output>
+            <button id="plus" class="quiet" data-label="plus"><i data-icon="plus"></i></button>
+          </div>
+        </div>
+        <label class="row"><span data-t="ratio"></span>
+          <select id="ratio">
+            <option value="landscape">3 : 2</option><option value="classic">4 : 3</option>
+            <option value="square">1 : 1</option><option value="portrait">4 : 5</option>
+          </select>
+        </label>
+        <label class="row"><span data-t="fit"></span>
+          <select id="fit"><option value="cover" data-t="cover"></option><option value="contain" data-t="contain"></option></select>
+        </label>
+        <label class="row"><span data-t="labels"></span>
+          <select id="labels">
+            <option value="exif" data-t="exif"></option><option value="file" data-t="file"></option>
+            <option value="number" data-t="number"></option><option value="none" data-t="none"></option>
+          </select>
+        </label>
+        <label class="row"><span data-t="gap"></span><input type="range" id="gap" min="0" max="48" step="2"><output id="gapValue"></output></label>
+        <label class="row"><span data-t="footer"></span><input type="checkbox" id="footer"></label>
+      </div>
+      <footer><i data-icon="shield"></i><span data-t="privacy"></span></footer>
+    </aside>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editHeading">
+    <div class="row"><h2 id="editHeading"></h2><button data-close class="quiet" data-label="close"><i data-icon="close"></i></button></div>
+    <div class="frameView"><canvas id="single"></canvas></div>
+    <p id="filename" dir="auto"></p><p id="metadata"></p>
+    <div id="focus">
+      <label class="row"><span data-t="focusX"></span><input type="range" min="0" max="100" id="focusX"></label>
+      <label class="row"><span data-t="focusY"></span><input type="range" min="0" max="100" id="focusY"></label>
+    </div>
+    <div class="row tools">
+      <button id="left" data-label="left"><i data-icon="left"></i></button>
+      <button id="right" data-label="right"><i data-icon="right"></i></button>
+      <button id="rotate" data-label="rotate"><i data-icon="rotate"></i></button>
+      <button id="remove" data-label="remove"><i data-icon="trash"></i></button>
+      <button data-close class="primary" data-t="done"></button>
+    </div>
+  </dialog>
+
+  <dialog id="exporter" aria-labelledby="exportHeading">
+    <div class="row"><h2 id="exportHeading" data-t="exportSheet"></h2><button data-close class="quiet" data-label="close"><i data-icon="close"></i></button></div>
+    <div class="fields">
+      <label class="row"><span data-t="format"></span>
+        <select id="format"><option value="jpeg">JPEG · 95%</option><option value="png">PNG</option></select>
+      </label>
+      <label class="row"><span data-t="width"></span>
+        <select id="width"><option>1600</option><option selected>2400</option><option>3600</option><option>4800</option></select>
+      </label>
+    </div>
+    <p id="size"></p><p id="capped" class="muted" data-t="limit"></p>
+    <button id="download" class="primary"><i data-icon="download"></i><span data-t="download"></span></button>
+  </dialog>
+
+  <dialog id="viewer" aria-label="Rollmark"><button data-close data-label="close"><i data-icon="close"></i></button><div id="full"></div></dialog>
+  <dialog id="confirm" aria-labelledby="confirmHeading">
+    <h2 id="confirmHeading" data-t="confirm"></h2><p data-t="originals"></p>
+    <div class="row"><button data-close data-t="cancel"></button><button id="newRoll" class="primary" data-t="clear"></button></div>
+  </dialog>
+  <div id="drop" hidden data-t="drop"></div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>Enable JavaScript to use Rollmark. 请启用 JavaScript。</noscript>
+</body>
+</html>
